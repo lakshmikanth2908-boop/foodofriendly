@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>https://www.foodofriendy.com — Food Health Guide</title>
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --text:#0b1220;
+    --accent:#2563eb;
+    --ok:#16a34a;
+    --warn:#d97706;
+    --bad:#ef4444;
+    --border:#e6edf7;
+    --radius:14px;
+    --shadow: 0 10px 28px rgba(12,20,40,0.06);
+    --gap:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;-webkit-font-smoothing:antialiased}
+  .site{
+    max-width:1200px;
+    margin:28px auto;
+    padding:20px;
+  }
+
+  /* Header */
+  header.site-header{
+    display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px;
+  }
+  .brand{
+    display:flex;gap:14px;align-items:center;
+  }
+  .logo{
+    width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#ffffffcc, #f0f6ff);display:grid;place-items:center;font-size:28px;border:1px solid var(--border);
+    box-shadow:0 6px 18px rgba(16,24,40,0.05);
+  }
+  .title{
+    line-height:1;
+  }
+  .title h1{margin:0;font-size:1.2rem;}
+  .title p{margin:0;color:var(--muted);font-size:0.9rem}
+
+  /* Controls */
+  .controls{
+    display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:flex-end;
+  }
+  .search{
+    min-width:240px;flex:1 1 320px;
+  }
+  .search input{
+    width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);
+    font-size:0.96rem;outline:none;box-shadow:var(--shadow);
+  }
+  .filters{display:flex;gap:8px;align-items:center}
+  .filters button{
+    padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-weight:600;font-size:0.9rem;
+  }
+  .filters button.active{ box-shadow: none; outline: 2px solid rgba(37,99,235,0.12) }
+
+  /* Layout */
+  .categories{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+  details.category{
+    background:var(--card);border-radius:12px;border:1px solid var(--border);padding:12px;box-shadow:var(--shadow);
+  }
+  summary.cat-head{
+    display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;outline:none;
+    padding:8px 12px;border-radius:10px;font-weight:700;font-size:1.05rem;
+  }
+  summary.cat-head:hover{background:#f1f6ff}
+  summary .meta{margin-left:auto;color:var(--muted);font-weight:600;font-size:0.9rem}
+
+  .grid{
+    margin-top:12px;
+    display:grid;
+    gap:12px;
+    grid-template-columns: repeat(auto-fill,minmax(240px,1fr));
+  }
+
+  /* card */
+  .food-card{
+    display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid var(--border);
+    background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,251,255,0.98));
+    transition:transform .16s ease, box-shadow .16s ease;
+  }
+  .food-card:hover{transform:translateY(-6px); box-shadow: 0 14px 30px rgba(10,20,40,0.08)}
+  .thumb{width:58px;height:58px;border-radius:10px;display:grid;place-items:center;font-size:26px;background:#fff;border:1px solid var(--border)}
+  .meta{flex:1}
+  .name{font-weight:700;margin-bottom:6px}
+  .kcal{color:var(--muted);font-size:0.9rem;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:#f5f8ff;border-radius:999px;padding:6px 10px;font-size:0.82rem;color:var(--muted);border:1px solid var(--border)}
+  .status{font-weight:800;padding:8px 10px;border-radius:999px;font-size:0.85rem;white-space:nowrap}
+  .status.healthy{color:var(--ok);background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.12)}
+  .status.neutral{color:var(--warn);background:rgba(217,119,6,0.06);border:1px solid rgba(217,119,6,0.10)}
+  .status.unhealthy{color:var(--bad);background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.10)}
+
+  /* helper for hidden items / empty categories */
+  .hidden{display:none !important}
+  .no-results{padding:18px;border-radius:10px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--border);margin-top:12px}
+
+  /* responsive */
+  @media (max-width:880px){
+    .controls{justify-content:center}
+    .title p{display:none}
+    .thumb{width:48px;height:48px;font-size:22px}
+  }
+</style>
+</head>
+<body>
+  <div class="site">
+    <header class="site-header">
+      <div class="brand">
+        <div class="logo">🍽️</div>
+        <div class="title">
+          <h1>https://www.foodofriendy.com</h1>
+          <p>Comprehensive Food Health Guide — Indian & Global</p>
+        </div>
+      </div>
+
+      <div class="controls" role="search">
+        <div class="search">
+          <input id="q" placeholder="Search foods, ingredients or tags — e.g. 'dal', 'samosa', 'oil', 'fruit'">
+        </div>
+        <div class="filters" role="toolbar" aria-label="Filters">
+          <button data-filter="all" class="active" onclick="setFilter('all', this)">All</button>
+          <button data-filter="healthy" onclick="setFilter('healthy', this)">Healthy ✅</button>
+          <button data-filter="neutral" onclick="setFilter('neutral', this)">Neutral ⚖️</button>
+          <button data-filter="unhealthy" onclick="setFilter('unhealthy', this)">Not Healthy ❌</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="categories" id="categories">
+
+      <!-- Staples & Grains -->
+      <details class="category" open>
+        <summary class="cat-head">🍚 Staples & Grains <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="rice" data-tags="rice,white,brown,basmati,jasmine,staple" data-health="neutral">
+            <div class="thumb">🍚</div>
+            <div class="meta">
+              <div class="name">Rice (white / brown / basmati / jasmine)</div>
+              <div class="kcal">~200 kcal per cup (white)</div>
+              <div class="chips"><span class="chip">Carbs</span><span class="chip">Staple</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="wheat roti chapati paratha naan" data-tags="wheat,roti,chapati,paratha,naan,atta" data-health="neutral">
+            <div class="thumb">🥖</div>
+            <div class="meta">
+              <div class="name">Wheat (Roti / Chapati / Paratha / Naan)</div>
+              <div class="kcal">~70–220 kcal each (varies)</div>
+              <div class="chips"><span class="chip">Carbs</span><span class="chip">Whole grain</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="dosa" data-tags="dosa,breakfast,fermented" data-health="neutral">
+            <div class="thumb">🥞</div>
+            <div class="meta">
+              <div class="name">Dosa</div>
+              <div class="kcal">~120–160 kcal each</div>
+              <div class="chips"><span class="chip">Rice</span><span class="chip">Lentils</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="idli" data-tags="idli,steamed,breakfast" data-health="healthy">
+            <div class="thumb">🍥</div>
+            <div class="meta">
+              <div class="name">Idli</div>
+              <div class="kcal">~40 kcal each</div>
+              <div class="chips"><span class="chip">Fermented</span><span class="chip">Low fat</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="upma" data-tags="upma,semolina,breakfast" data-health="healthy">
+            <div class="thumb">🍲</div>
+            <div class="meta">
+              <div class="name">Upma</div>
+              <div class="kcal">~180–220 kcal per cup</div>
+              <div class="chips"><span class="chip">Semolina</span><span class="chip">Veggies</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pulao" data-tags="pulao,rice" data-health="neutral">
+            <div class="thumb">🍛</div>
+            <div class="meta">
+              <div class="name">Pulao</div>
+              <div class="kcal">~250 kcal per plate</div>
+              <div class="chips"><span class="chip">Rice</span><span class="chip">Vegetables</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="biryani" data-tags="biryani,rich,celebration" data-health="unhealthy">
+            <div class="thumb">🍲</div>
+            <div class="meta">
+              <div class="name">Biryani</div>
+              <div class="kcal">~350–600 kcal per plate</div>
+              <div class="chips"><span class="chip">Rice</span><span class="chip">Oil / Ghee</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="khichdi" data-tags="khichdi,comfort,dal,rice" data-health="healthy">
+            <div class="thumb">🥣</div>
+            <div class="meta">
+              <div class="name">Khichdi</div>
+              <div class="kcal">~180–250 kcal per bowl</div>
+              <div class="chips"><span class="chip">Rice</span><span class="chip">Lentils</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="oats" data-tags="oats,breakfast,wholegrain" data-health="healthy">
+            <div class="thumb">🥣</div>
+            <div class="meta">
+              <div class="name">Oats (porridge, rolled oats)</div>
+              <div class="kcal">~150 kcal per cup (cooked)</div>
+              <div class="chips"><span class="chip">Fiber</span><span class="chip">Whole grain</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="quinoa" data-tags="quinoa,grain,protein" data-health="healthy">
+            <div class="thumb">🌾</div>
+            <div class="meta">
+              <div class="name">Quinoa</div>
+              <div class="kcal">~120 kcal per 100g (cooked)</div>
+              <div class="chips"><span class="chip">Protein</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pasta noodles bread" data-tags="pasta,noodles,bread" data-health="neutral">
+            <div class="thumb">🍝</div>
+            <div class="meta">
+              <div class="name">Pasta / Noodles / Bread</div>
+              <div class="kcal">~200–300 kcal per serving</div>
+              <div class="chips"><span class="chip">Carbs</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="millets bajra jowar ragi" data-tags="millets,bajra,jowar,ragi" data-health="healthy">
+            <div class="thumb">🌾</div>
+            <div class="meta">
+              <div class="name">Millets (Bajra, Jowar, Ragi)</div>
+              <div class="kcal">~110–160 kcal per 100g (cooked)</div>
+              <div class="chips"><span class="chip">Fiber</span><span class="chip">Minerals</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+        </div>
+      </details>
+
+      <!-- Lentils & Curries -->
+      <details class="category" open>
+        <summary class="cat-head">🥘 Lentils, Beans & Curries <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="dal" data-tags="dal,toor,moong,masoor,urad,chana" data-health="healthy">
+            <div class="thumb">🫘</div>
+            <div class="meta">
+              <div class="name">Dal (Toor / Moong / Masoor / Urad / Chana)</div>
+              <div class="kcal">~100–150 kcal per cup (cooked)</div>
+              <div class="chips"><span class="chip">Protein</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="sambar" data-tags="sambar,dal,tamarind" data-health="healthy">
+            <div class="thumb">🥘</div>
+            <div class="meta">
+              <div class="name">Sambar</div>
+              <div class="kcal">~120–160 kcal per cup</div>
+              <div class="chips"><span class="chip">Protein</span><span class="chip">Veggies</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="rasam" data-tags="rasam,tamarind,soup" data-health="healthy">
+            <div class="thumb">🍜</div>
+            <div class="meta">
+              <div class="name">Rasam</div>
+              <div class="kcal">~30–60 kcal per cup</div>
+              <div class="chips"><span class="chip">Broth</span><span class="chip">Spices</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="rajma" data-tags="rajma,kidney beans,curry" data-health="healthy">
+            <div class="thumb">🫘</div>
+            <div class="meta">
+              <div class="name">Rajma (Kidney Beans Curry)</div>
+              <div class="kcal">~200 kcal per cup</div>
+              <div class="chips"><span class="chip">Protein</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="chole" data-tags="chole,chickpeas,curry" data-health="healthy">
+            <div class="thumb">🥫</div>
+            <div class="meta">
+              <div class="name">Chole (Chickpeas Curry)</div>
+              <div class="kcal">~180–240 kcal per cup</div>
+              <div class="chips"><span class="chip">Protein</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="paneer butter masala palak paneer" data-tags="paneer,cheese,curry" data-health="neutral">
+            <div class="thumb">🧀</div>
+            <div class="meta">
+              <div class="name">Paneer Curries (Butter Masala / Palak Paneer)</div>
+              <div class="kcal">~220–320 kcal per cup</div>
+              <div class="chips"><span class="chip">Protein</span><span class="chip">Fat</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="vegetable curry aloo gobi bhindi masala" data-tags="mixed veg,aloo,gobi,bhindi" data-health="healthy">
+            <div class="thumb">🥗</div>
+            <div class="meta">
+              <div class="name">Vegetable Curries (Aloo Gobi, Bhindi Masala, Mixed Veg)</div>
+              <div class="kcal">~120–180 kcal per cup</div>
+              <div class="chips"><span class="chip">Vitamins</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Vegetables -->
+      <details class="category" open>
+        <summary class="cat-head">🥬 Vegetables <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="potato" data-tags="potato,aloo,root" data-health="neutral">
+            <div class="thumb">🥔</div>
+            <div class="meta">
+              <div class="name">Potato (Aloo)</div>
+              <div class="kcal">~77 kcal per 100g (boiled)</div>
+              <div class="chips"><span class="chip">Carbs</span><span class="chip">Vitamin C</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="sweet potato" data-tags="sweet potato,yam" data-health="healthy">
+            <div class="thumb">🍠</div>
+            <div class="meta">
+              <div class="name">Sweet Potato</div>
+              <div class="kcal">~86 kcal per 100g</div>
+              <div class="chips"><span class="chip">Fiber</span><span class="chip">Beta-carotene</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="onion garlic ginger" data-tags="onion,garlic,ginger" data-health="healthy">
+            <div class="thumb">🧅</div>
+            <div class="meta">
+              <div class="name">Onion / Garlic / Ginger</div>
+              <div class="kcal">~40 kcal per 100g (onion)</div>
+              <div class="chips"><span class="chip">Aromatics</span><span class="chip">Antioxidants</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="tomato" data-tags="tomato" data-health="healthy">
+            <div class="thumb">🍅</div>
+            <div class="meta">
+              <div class="name">Tomato</div>
+              <div class="kcal">~18–22 kcal per 100g</div>
+              <div class="chips"><span class="chip">Vitamin C</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="cauliflower" data-tags="cauliflower,gobi" data-health="healthy">
+            <div class="thumb">🥦</div>
+            <div class="meta">
+              <div class="name">Cauliflower (Gobi)</div>
+              <div class="kcal">~25 kcal per 100g</div>
+              <div class="chips"><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="cabbage" data-tags="cabbage" data-health="healthy">
+            <div class="thumb">🥬</div>
+            <div class="meta">
+              <div class="name">Cabbage</div>
+              <div class="kcal">~25 kcal per 100g</div>
+              <div class="chips"><span class="chip">Vitamin K</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="bhindi okra ladyfinger" data-tags="bhindi,okra" data-health="healthy">
+            <div class="thumb">🌿</div>
+            <div class="meta">
+              <div class="name">Ladyfinger (Bhindi / Okra)</div>
+              <div class="kcal">~33 kcal per 100g</div>
+              <div class="chips"><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="spinach palak" data-tags="spinach,palak" data-health="healthy">
+            <div class="thumb">🥬</div>
+            <div class="meta">
+              <div class="name">Spinach (Palak)</div>
+              <div class="kcal">~23 kcal per 100g</div>
+              <div class="chips"><span class="chip">Iron</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="eggplant baingan" data-tags="eggplant,baingan" data-health="healthy">
+            <div class="thumb">🍆</div>
+            <div class="meta">
+              <div class="name">Eggplant (Baingan)</div>
+              <div class="kcal">~25 kcal per 100g</div>
+              <div class="chips"><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="lauki bottle gourd" data-tags="lauki,bottle gourd" data-health="healthy">
+            <div class="thumb">🥒</div>
+            <div class="meta">
+              <div class="name">Bottle Gourd (Lauki)</div>
+              <div class="kcal">~14 kcal per 100g</div>
+              <div class="chips"><span class="chip">Low calorie</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="karela bitter gourd" data-tags="karela,bitter gourd" data-health="healthy">
+            <div class="thumb">🥬</div>
+            <div class="meta">
+              <div class="name">Bitter Gourd (Karela)</div>
+              <div class="kcal">~17 kcal per 100g</div>
+              <div class="chips"><span class="chip">Blood sugar support</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="carrot beetroot radish" data-tags="carrot,beetroot,radish" data-health="healthy">
+            <div class="thumb">🥕</div>
+            <div class="meta">
+              <div class="name">Carrot / Beetroot / Radish</div>
+              <div class="kcal">~25–45 kcal per 100g</div>
+              <div class="chips"><span class="chip">Beta-carotene</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="mushroom broccoli peas beans" data-tags="mushroom,broccoli,peas,beans" data-health="healthy">
+            <div class="thumb">🍄</div>
+            <div class="meta">
+              <div class="name">Mushroom / Broccoli / Peas / French Beans</div>
+              <div class="kcal">~20–40 kcal per 100g</div>
+              <div class="chips"><span class="chip">Vitamins</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Fruits -->
+      <details class="category" open>
+        <summary class="cat-head">🍉 Fruits <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="banana" data-tags="banana,fruit" data-health="healthy">
+            <div class="thumb">🍌</div>
+            <div class="meta">
+              <div class="name">Banana</div>
+              <div class="kcal">~90–105 kcal each</div>
+              <div class="chips"><span class="chip">Potassium</span><span class="chip">Energy</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="mango" data-tags="mango,fruit" data-health="neutral">
+            <div class="thumb">🥭</div>
+            <div class="meta">
+              <div class="name">Mango</div>
+              <div class="kcal">~150–200 kcal each (varies)</div>
+              <div class="chips"><span class="chip">Vitamin A</span><span class="chip">Sugar</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="apple" data-tags="apple,fruit" data-health="healthy">
+            <div class="thumb">🍎</div>
+            <div class="meta">
+              <div class="name">Apple</div>
+              <div class="kcal">~95 kcal each</div>
+              <div class="chips"><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="papaya" data-tags="papaya,fruit" data-health="healthy">
+            <div class="thumb">🍈</div>
+            <div class="meta">
+              <div class="name">Papaya</div>
+              <div class="kcal">~43–60 kcal per cup</div>
+              <div class="chips"><span class="chip">Vitamin C</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="orange" data-tags="orange,fruit" data-health="healthy">
+            <div class="thumb">🍊</div>
+            <div class="meta">
+              <div class="name">Orange</div>
+              <div class="kcal">~62 kcal each</div>
+              <div class="chips"><span class="chip">Vitamin C</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="guava grapes watermelon pomegranate" data-tags="guava,grapes,watermelon,pomegranate" data-health="healthy">
+            <div class="thumb">🍇</div>
+            <div class="meta">
+              <div class="name">Guava / Grapes / Watermelon / Pomegranate</div>
+              <div class="kcal">~30–90 kcal per 100g</div>
+              <div class="chips"><span class="chip">Antioxidants</span><span class="chip">Hydration</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pineapple strawberry blueberry kiwi" data-tags="pineapple,strawberry,blueberry,kiwi" data-health="healthy">
+            <div class="thumb">🍍</div>
+            <div class="meta">
+              <div class="name">Pineapple / Strawberry / Blueberry / Kiwi</div>
+              <div class="kcal">~40–60 kcal per 100g</div>
+              <div class="chips"><span class="chip">Vitamins</span><span class="chip">Antioxidants</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="dates figs raisins prunes" data-tags="dates,figs,raisins,prunes" data-health="neutral">
+            <div class="thumb">🍯</div>
+            <div class="meta">
+              <div class="name">Dates / Figs / Raisins / Prunes</div>
+              <div class="kcal">~250–300 kcal per 100g</div>
+              <div class="chips"><span class="chip">Natural sugar</span><span class="chip">Fiber</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+        </div>
+      </details>
+
+      <!-- Snacks & Street Food -->
+      <details class="category">
+        <summary class="cat-head">🍟 Snacks & Street Food <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="samosa" data-tags="samosa,fried,street" data-health="unhealthy">
+            <div class="thumb">🥟</div>
+            <div class="meta">
+              <div class="name">Samosa</div>
+              <div class="kcal">~250–350 kcal each</div>
+              <div class="chips"><span class="chip">Fried</span><span class="chip">Potato</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pakora" data-tags="pakora,fritters,fried" data-health="unhealthy">
+            <div class="thumb">🍤</div>
+            <div class="meta">
+              <div class="name">Pakora (Fritters)</div>
+              <div class="kcal">~300–400 kcal per 100g</div>
+              <div class="chips"><span class="chip">Fried</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="vada pav" data-tags="vada pav,street" data-health="unhealthy">
+            <div class="thumb">🍔</div>
+            <div class="meta">
+              <div class="name">Vada Pav</div>
+              <div class="kcal">~300–400 kcal each</div>
+              <div class="chips"><span class="chip">Fried</span><span class="chip">Bread</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pav bhaji" data-tags="pav bhaji,street" data-health="unhealthy">
+            <div class="thumb">🍞</div>
+            <div class="meta">
+              <div class="name">Pav Bhaji</div>
+              <div class="kcal">~350–450 kcal per plate</div>
+              <div class="chips"><span class="chip">Butter</span><span class="chip">Bread</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="idli vada medu vada" data-tags="idli vada,medu vada" data-health="neutral">
+            <div class="thumb">🍘</div>
+            <div class="meta">
+              <div class="name">Idli Vada / Medu Vada</div>
+              <div class="kcal">~150–250 kcal each (vada higher)</div>
+              <div class="chips"><span class="chip">Steamed + Fried</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="chaat pani puri bhel puri sev puri" data-tags="chaat,pani puri,bhel puri" data-health="unhealthy">
+            <div class="thumb">🥡</div>
+            <div class="meta">
+              <div class="name">Chaat (Pani Puri / Bhel / Sev Puri)</div>
+              <div class="kcal">~250–400 kcal per plate</div>
+              <div class="chips"><span class="chip">Fried</span><span class="chip">Sauces</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="kachori" data-tags="kachori,deep fried" data-health="unhealthy">
+            <div class="thumb">🥠</div>
+            <div class="meta">
+              <div class="name">Kachori</div>
+              <div class="kcal">~250–350 kcal each</div>
+              <div class="chips"><span class="chip">Fried</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="jalebi gulab jamun rasgulla" data-tags="jalebi,gulab jamun,rasgulla,sweets" data-health="unhealthy">
+            <div class="thumb">🍬</div>
+            <div class="meta">
+              <div class="name">Indian Sweets (Jalebi, Gulab Jamun, Rasgulla)</div>
+              <div class="kcal">~300–500 kcal per serving</div>
+              <div class="chips"><span class="chip">Sugar</span><span class="chip">Fried/ Syrupy</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="chips popcorn chocolate donuts cake" data-tags="chips,popcorn,chocolate,donuts,cake" data-health="unhealthy">
+            <div class="thumb">🍩</div>
+            <div class="meta">
+              <div class="name">Snacks & Sweets (Chips, Popcorn, Chocolate, Donuts, Cake)</div>
+              <div class="kcal">~200–500 kcal (varies)</div>
+              <div class="chips"><span class="chip">Processed</span><span class="chip">Sugar / Fat</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="burger pizza fries" data-tags="burger,pizza,fries,fast food" data-health="unhealthy">
+            <div class="thumb">🍔</div>
+            <div class="meta">
+              <div class="name">Burger / Pizza / French Fries</div>
+              <div class="kcal">~300–700 kcal per serving</div>
+              <div class="chips"><span class="chip">High fat</span><span class="chip">Refined carbs</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Beverages -->
+      <details class="category">
+        <summary class="cat-head">🥤 Beverages <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="tea chai" data-tags="tea,chai,beverage" data-health="neutral">
+            <div class="thumb">☕</div>
+            <div class="meta">
+              <div class="name">Tea (Chai)</div>
+              <div class="kcal">~30–60 kcal per cup (with milk & sugar)</div>
+              <div class="chips"><span class="chip">Caffeine</span><span class="chip">Milk</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="coffee" data-tags="coffee,espresso,latte" data-health="neutral">
+            <div class="thumb">☕</div>
+            <div class="meta">
+              <div class="name">Coffee</div>
+              <div class="kcal">~2 kcal (black) — varies with milk/sugar</div>
+              <div class="chips"><span class="chip">Caffeine</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="lassi buttermilk chaas yogurt drink" data-tags="lassi,buttermilk,chaas,yogurt" data-health="healthy">
+            <div class="thumb">🥛</div>
+            <div class="meta">
+              <div class="name">Lassi / Buttermilk (Chaas)</div>
+              <div class="kcal">~40–160 kcal (varies)</div>
+              <div class="chips"><span class="chip">Probiotics</span><span class="chip">Protein</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="coconut water" data-tags="coconut water,hydration" data-health="healthy">
+            <div class="thumb">🥥</div>
+            <div class="meta">
+              <div class="name">Coconut Water</div>
+              <div class="kcal">~45 kcal per cup</div>
+              <div class="chips"><span class="chip">Hydration</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="sugarcane juice" data-tags="sugarcane juice,juice" data-health="unhealthy">
+            <div class="thumb">🍹</div>
+            <div class="meta">
+              <div class="name">Sugarcane Juice</div>
+              <div class="kcal">~100–140 kcal per glass</div>
+              <div class="chips"><span class="chip">Sugar</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="smoothies milkshakes energy drink soda" data-tags="smoothie,milkshake,soda,cola,energy" data-health="unhealthy">
+            <div class="thumb">🥤</div>
+            <div class="meta">
+              <div class="name">Smoothies / Milkshakes / Soft Drinks / Energy Drinks</div>
+              <div class="kcal">~120–600 kcal (varies)</div>
+              <div class="chips"><span class="chip">Sugar</span><span class="chip">Calories</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="alcohol beer wine spirits cocktail" data-tags="alcohol,beer,wine,spirits" data-health="unhealthy">
+            <div class="thumb">🍺</div>
+            <div class="meta">
+              <div class="name">Alcoholic drinks (Beer / Wine / Spirits / Cocktails)</div>
+              <div class="kcal">~100–250 kcal per drink</div>
+              <div class="chips"><span class="chip">Empty calories</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Oils & Fats -->
+      <details class="category">
+        <summary class="cat-head">🛢️ Oils & Fats <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="mustard oil" data-tags="mustard oil" data-health="neutral">
+            <div class="thumb">🌶️</div>
+            <div class="meta">
+              <div class="name">Mustard Oil</div>
+              <div class="kcal">~120 kcal per tbsp</div>
+              <div class="chips"><span class="chip">High smoke point</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="sunflower oil" data-tags="sunflower oil" data-health="neutral">
+            <div class="thumb">🌻</div>
+            <div class="meta">
+              <div class="name">Sunflower Oil</div>
+              <div class="kcal">~120 kcal per tbsp</div>
+              <div class="chips"><span class="chip">PUFA</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="groundnut peanut oil" data-tags="groundnut,peanut oil" data-health="neutral">
+            <div class="thumb">🥜</div>
+            <div class="meta">
+              <div class="name">Groundnut / Peanut Oil</div>
+              <div class="kcal">~120 kcal per tbsp</div>
+              <div class="chips"><span class="chip">High heat</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="coconut oil" data-tags="coconut oil" data-health="neutral">
+            <div class="thumb">🥥</div>
+            <div class="meta">
+              <div class="name">Coconut Oil</div>
+              <div class="kcal">~120 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Saturated fat</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="olive oil" data-tags="olive oil" data-health="healthy">
+            <div class="thumb">🫒</div>
+            <div class="meta">
+              <div class="name">Olive Oil</div>
+              <div class="kcal">~120 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Mono-unsaturated</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="ghee clarified butter butter margarine vanaspati" data-tags="ghee,butter,margarine,vanaspati" data-health="neutral">
+            <div class="thumb">🧈</div>
+            <div class="meta">
+              <div class="name">Ghee / Butter / Margarine / Vanaspati</div>
+              <div class="kcal">~100–120 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Saturated / Trans fat</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Spices & Powders -->
+      <details class="category">
+        <summary class="cat-head">🧂 Spices & Powders <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="salt" data-tags="salt,iodized,rock" data-health="neutral">
+            <div class="thumb">🧂</div>
+            <div class="meta">
+              <div class="name">Salt (Table / Rock / Pink)</div>
+              <div class="kcal">0 kcal</div>
+              <div class="chips"><span class="chip">Electrolytes</span><span class="chip">Use sparingly</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="turmeric haldi" data-tags="turmeric,haldi,spice" data-health="healthy">
+            <div class="thumb">🌿</div>
+            <div class="meta">
+              <div class="name">Turmeric (Haldi)</div>
+              <div class="kcal">~24 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Anti-inflammatory</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="red chilli powder kashmiri chilli" data-tags="red chilli,kashmiri chilli" data-health="neutral">
+            <div class="thumb">🌶️</div>
+            <div class="meta">
+              <div class="name">Red Chilli Powder / Kashmiri Chilli</div>
+              <div class="kcal">~40 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Spicy</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="coriander powder cumin powder garam masala" data-tags="coriander,cumin,garam masala" data-health="healthy">
+            <div class="thumb">🧾</div>
+            <div class="meta">
+              <div class="name">Coriander / Cumin / Garam Masala</div>
+              <div class="kcal">~20–30 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Flavor</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="hing asafoetida kasuri methi" data-tags="hing,asafoetida,kasuri methi" data-health="healthy">
+            <div class="thumb">🌱</div>
+            <div class="meta">
+              <div class="name">Hing (Asafoetida) / Kasuri Methi</div>
+              <div class="kcal">very low</div>
+              <div class="chips"><span class="chip">Digestion aid</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="chaat masala amchur paprika cayenne pepper" data-tags="chaat masala,amchur,paprika,cayenne" data-health="neutral">
+            <div class="thumb">🧂</div>
+            <div class="meta">
+              <div class="name">Chaat Masala / Amchur / Paprika / Cayenne</div>
+              <div class="kcal">~10–40 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Tangy / Spicy</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Whole Spices -->
+      <details class="category">
+        <summary class="cat-head">🌿 Whole Spices <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="cumin seeds jeera" data-tags="cumin,jeera" data-health="healthy">
+            <div class="thumb">🌾</div>
+            <div class="meta">
+              <div class="name">Cumin Seeds (Jeera)</div>
+              <div class="kcal">~22 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Digestion</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="mustard seeds rai" data-tags="mustard seeds,rai" data-health="healthy">
+            <div class="thumb">🟡</div>
+            <div class="meta">
+              <div class="name">Mustard Seeds (Rai)</div>
+              <div class="kcal">~30 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Flavor</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="cloves cardamom cinnamon bay leaf star anise nutmeg" data-tags="cloves,cardamom,cinnamon,bay leaf,star anise,nutmeg" data-health="healthy">
+            <div class="thumb">🧷</div>
+            <div class="meta">
+              <div class="name">Cloves / Cardamom / Cinnamon / Bay Leaf / Star Anise / Nutmeg</div>
+              <div class="kcal">small amounts - aromatic</div>
+              <div class="chips"><span class="chip">Aroma</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="dry red chillies" data-tags="dry red chillies" data-health="neutral">
+            <div class="thumb">🌶️</div>
+            <div class="meta">
+              <div class="name">Dry Red Chillies</div>
+              <div class="kcal">~40 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Spicy</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="ajwain kalonji fennel seeds" data-tags="ajwain,kalonji,fennel" data-health="healthy">
+            <div class="thumb">🌿</div>
+            <div class="meta">
+              <div class="name">Ajwain / Kalonji / Fennel Seeds</div>
+              <div class="kcal">~20–30 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Digestion</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Sauces & Condiments -->
+      <details class="category">
+        <summary class="cat-head">🥫 Sauces & Condiments <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="tomato ketchup" data-tags="ketchup,tomato sauce" data-health="unhealthy">
+            <div class="thumb">🍅</div>
+            <div class="meta">
+              <div class="name">Tomato Ketchup</div>
+              <div class="kcal">~20 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Sugar</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="soy sauce" data-tags="soy sauce" data-health="neutral">
+            <div class="thumb">🍶</div>
+            <div class="meta">
+              <div class="name">Soy Sauce</div>
+              <div class="kcal">~10 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Salt</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+          <div class="food-card" data-name="schezwan sauce green chilli sauce" data-tags="schezwan,green chilli sauce" data-health="unhealthy">
+            <div class="thumb">🌶️</div>
+            <div class="meta">
+              <div class="name">Schezwan / Chilli Sauces</div>
+              <div class="kcal">~15–30 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Sugar</span><span class="chip">Oil</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="vinegar" data-tags="vinegar,apple cider,balsamic" data-health="healthy">
+            <div class="thumb">🧴</div>
+            <div class="meta">
+              <div class="name">Vinegar (White / Apple Cider / Balsamic)</div>
+              <div class="kcal">~2–10 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Acid / Flavor</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="mayonnaise mustard mayonnaise" data-tags="mayonnaise,mustard sauce" data-health="unhealthy">
+            <div class="thumb">🥪</div>
+            <div class="meta">
+              <div class="name">Mayonnaise / Mustard Sauce</div>
+              <div class="kcal">~90 kcal per tbsp (mayo)</div>
+              <div class="chips"><span class="chip">Fat</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="tamarind paste chutney mint chutney coconut chutney" data-tags="tamarind,chutney,mint,coconut" data-health="healthy">
+            <div class="thumb">🥥</div>
+            <div class="meta">
+              <div class="name">Tamarind Paste / Chutneys (Mint / Coconut)</div>
+              <div class="kcal">~10–60 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Flavor</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pickles achar" data-tags="pickle,achar" data-health="neutral">
+            <div class="thumb">🥒</div>
+            <div class="meta">
+              <div class="name">Pickles (Achar) — Mango / Lemon / Mixed</div>
+              <div class="kcal">~20–60 kcal per tbsp</div>
+              <div class="chips"><span class="chip">Salt</span><span class="chip">Oil</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Dairy & Others -->
+      <details class="category">
+        <summary class="cat-head">🥛 Dairy & Others <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="milk" data-tags="milk,cow,buffalo,soy,almond,oat" data-health="healthy">
+            <div class="thumb">🥛</div>
+            <div class="meta">
+              <div class="name">Milk (Cow / Buffalo / Plant-based)</div>
+              <div class="kcal">~60–150 kcal per cup (varies)</div>
+              <div class="chips"><span class="chip">Calcium</span><span class="chip">Protein</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="curd yogurt greek yogurt" data-tags="curd,yogurt,greek" data-health="healthy">
+            <div class="thumb">🥣</div>
+            <div class="meta">
+              <div class="name">Curd / Yogurt / Greek Yogurt</div>
+              <div class="kcal">~60–150 kcal per cup</div>
+              <div class="chips"><span class="chip">Probiotics</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="paneer tofu" data-tags="paneer,tofu" data-health="healthy">
+            <div class="thumb">🧀</div>
+            <div class="meta">
+              <div class="name">Paneer / Tofu</div>
+              <div class="kcal">~150–300 kcal (per 100g for paneer)</div>
+              <div class="chips"><span class="chip">Protein</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="butter cream cheese condensed milk ice cream" data-tags="butter,cream,cheese,ice cream,condensed milk" data-health="unhealthy">
+            <div class="thumb">🍨</div>
+            <div class="meta">
+              <div class="name">Butter / Cream / Cheese / Ice Cream / Condensed Milk</div>
+              <div class="kcal">~100–350 kcal per serving</div>
+              <div class="chips"><span class="chip">Fat</span><span class="chip">Sugar</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="cheese cheddar mozzarella parmesan" data-tags="cheese,cheddar,mozzarella,parmesan" data-health="neutral">
+            <div class="thumb">🧀</div>
+            <div class="meta">
+              <div class="name">Cheeses (Cheddar / Mozzarella / Parmesan)</div>
+              <div class="kcal">~300–400 kcal per 100g</div>
+              <div class="chips"><span class="chip">Calcium</span><span class="chip">Fat</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+        </div>
+      </details>
+
+      <!-- International & Processed (extras) -->
+      <details class="category">
+        <summary class="cat-head">🌍 International & Processed Foods <span class="meta" data-count></span></summary>
+        <div class="grid">
+          <div class="food-card" data-name="burger" data-tags="burger,fast food" data-health="unhealthy">
+            <div class="thumb">🍔</div>
+            <div class="meta">
+              <div class="name">Burger (Fast Food)</div>
+              <div class="kcal">~300–800 kcal</div>
+              <div class="chips"><span class="chip">Processed</span><span class="chip">High fat</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="pizza" data-tags="pizza,fast food" data-health="unhealthy">
+            <div class="thumb">🍕</div>
+            <div class="meta">
+              <div class="name">Pizza</div>
+              <div class="kcal">~250–400 kcal per slice</div>
+              <div class="chips"><span class="chip">Cheese</span><span class="chip">Refined crust</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="sushi" data-tags="sushi,seafood" data-health="healthy">
+            <div class="thumb">🍣</div>
+            <div class="meta">
+              <div class="name">Sushi</div>
+              <div class="kcal">~200–300 kcal per roll (varies)</div>
+              <div class="chips"><span class="chip">Fish</span><span class="chip">Rice</span></div>
+            </div>
+            <div class="status healthy">Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="ramen instant noodles" data-tags="ramen,noodles,instant" data-health="unhealthy">
+            <div class="thumb">🍜</div>
+            <div class="meta">
+              <div class="name">Instant Noodles / Ramen</div>
+              <div class="kcal">~350–500 kcal per pack</div>
+              <div class="chips"><span class="chip">High sodium</span><span class="chip">Refined</span></div>
+            </div>
+            <div class="status unhealthy">Not Healthy</div>
+          </div>
+
+          <div class="food-card" data-name="granola muesli cereal" data-tags="granola,muesli,cereal,breakfast" data-health="neutral">
+            <div class="thumb">🥣</div>
+            <div class="meta">
+              <div class="name">Granola / Muesli / Breakfast Cereals</div>
+              <div class="kcal">~200–400 kcal per serving</div>
+              <div class="chips"><span class="chip">Fiber (varies)</span><span class="chip">Added sugar</span></div>
+            </div>
+            <div class="status neutral">Neutral</div>
+          </div>
+
+        </div>
+      </details>
+
+    </main>
+
+    <div id="no-results" class="no-results" style="display:none">No matching foods found. Try a different search or reset filters.</div>
+  </div>
+
+<script>
+  // Basic search + health filter, plus category counts & show/hide empty categories
+  const q = document.getElementById('q');
+  const filterButtons = document.querySelectorAll('.filters button');
+  let currentFilter = 'all';
+
+  function setFilter(type, btn){
+    currentFilter = type;
+    filterButtons.forEach(b=>b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    applyFilters();
+  }
+
+  function applyFilters(){
+    const query = (q.value || '').trim().toLowerCase();
+    const cards = document.querySelectorAll('.food-card');
+    cards.forEach(card=>{
+      const name = (card.dataset.name || '').toLowerCase();
+      const tags = (card.dataset.tags || '').toLowerCase();
+      const text = (card.innerText || '').toLowerCase();
+      const matchesQuery = !query || name.includes(query) || tags.includes(query) || text.includes(query);
+      const matchesFilter = currentFilter === 'all' || card.dataset.health === currentFilter;
+      card.style.display = (matchesQuery && matchesFilter) ? '' : 'none';
+    });
+
+    // update category counts and hide empty categories
+    document.querySelectorAll('details.category').forEach(cat=>{
+      const visible = [...cat.querySelectorAll('.food-card')].filter(c=>c.style.display !== 'none');
+      const meta = cat.querySelector('.meta[data-count]') || cat.querySelector('.meta');
+      if(meta) meta.textContent = visible.length ? `${visible.length} items` : '';
+      cat.style.display = visible.length ? '' : 'none';
+    });
+
+    // no-results
+    const anyVisible = [...document.querySelectorAll('.food-card')].some(c=>c.style.display !== 'none');
+    document.getElementById('no-results').style.display = anyVisible ? 'none' : '';
+  }
+
+  // debounce search
+  let t = null;
+  q.addEventListener('input', ()=>{
+    clearTimeout(t);
+    t = setTimeout(applyFilters, 140);
+  });
+
+  // category collapse toggles (summary)
+  document.querySelectorAll('summary.cat-head').forEach(s=>{
+    s.addEventListener('click', (e)=>{
+      // let default toggle work; update counts after small delay
+      setTimeout(()=>applyFilters(), 60);
+    });
+    s.addEventListener('keydown', e=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        const parent = s.parentElement;
+        parent.open = !parent.open;
+      }
+    });
+  });
+
+  // initial apply
+  applyFilters();
+
+  // make keyboard accessible for filter buttons
+  filterButtons.forEach(btn=>{
+    btn.addEventListener('keydown', e=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        btn.click();
+      }
+    });
+  });
+
+  // map data-health -> status class for styling (keeps visual consistent)
+  document.querySelectorAll('.food-card').forEach(card=>{
+    const h = card.dataset.health;
+    const status = card.querySelector('.status');
+    if(status){
+      status.classList.remove('healthy','neutral','unhealthy');
+      status.classList.add(h === 'healthy' ? 'healthy' : (h === 'neutral' ? 'neutral' : 'unhealthy'));
+    } else {
+      // some cards lack explicit .status element (older versions); create a small badge
+      const badge = document.createElement('div');
+      badge.className = 'status ' + (h === 'healthy' ? 'healthy' : (h === 'neutral' ? 'neutral' : 'unhealthy'));
+      badge.textContent = h === 'healthy' ? 'Healthy' : (h === 'neutral' ? 'Neutral' : 'Not Healthy');
+      card.appendChild(badge);
+    }
+  });
+</script>
+</body>
+</html>
